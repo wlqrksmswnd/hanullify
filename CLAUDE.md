@@ -39,7 +39,7 @@ console.log("permutation:", new Set(perm).size === CELLS, "gif bytes:", encodeGi
 **두 번째 스크립트: 화면.**
 
 - 상태는 `empty → ready → matching → playing → done → saving`이고, 사진이 바뀌면 `stale`이 된다. 상태별 문구와 결과창을 눌렀을 때의 동작은 `VIEW` 표와 `enter()`에서만 정한다.
-- 창(`<dialog>`)은 `dlgS` 바꿀 사진, `dlgT` 목표 사진, `dlgR` 저장이고, `open()`으로 한 번에 하나만 연다. 변신이 끝나면 `reveal()`이 저장 창을 띄우되, 다른 창이 열려 있으면 띄우지 않는다.
+- 창(`<dialog>`)은 `dlgS` 바꿀 사진과 `dlgT` 목표 사진이고, `open()`으로 한 번에 하나만 연다. 변신이 끝나면 `reveal()`이 화면 안의 카드(`card`)를 보여주고, 상태가 바뀌면 `enter()`가 숨긴다.
 - 사진이나 얼굴 영역을 바꾸는 코드는 반드시 `changed()`를 거친다. 여기서 이전 결과를 버리기 때문에 예전 사진의 GIF가 저장되지 않는다.
 - `stop()`은 `job` 번호를 올려 진행 중인 Worker와 애니메이션을 무효로 만든다. 새 비동기 작업도 이 번호를 확인해야 한다.
 - 코드의 `S`는 바꿀 사진, `T`는 목표 사진이다. 요소 id(`cS`, `cT`, `zS` 등)도 이 규칙을 따른다.
