@@ -46,5 +46,5 @@ console.log("permutation:", new Set(perm).size === CELLS, "gif bytes:", encodeGi
 
 ## 주의할 점
 
-- `index.html`에는 실제 친구의 얼굴 사진이 들어 있다. 공개 저장소나 공개 주소에 올리기 전에 사용자에게 먼저 묻는다.
+- 저장소는 공개이고, `main`에 푸시하면 GitHub Pages(https://wlqrksmswnd.github.io/hanullify/)에 바로 배포된다. `index.html`에는 실제 친구의 얼굴 사진이 들어 있다. 다른 사람의 사진이나 개인정보를 새로 넣기 전에는 사용자에게 먼저 묻는다.
 - 비용 계산, 교환 탐색, 움직임 계산은 obamify(MIT)에서 옮겨 왔다. `index.html`의 출처 주석과 `LICENSE-obamify.txt`를 지우지 않는다.

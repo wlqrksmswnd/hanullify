@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>hanullify</title>
+<title>Hanullify</title>
 <style>
 :root{--bg:#f4f4f4;--card:#fff;--ink:#111;--soft:#5c5c5c;--line:#d4d4d4;--go:#111;--go-over:#3a3a3a;--focus:#111;--err:#c0201a;color-scheme:light}
 *{box-sizing:border-box}
@@ -66,7 +66,7 @@ dialog .row .btn{flex:1 1 0;white-space:nowrap}
 </head>
 <body>
 <main>
-<h1>hanullify</h1>
+<h1>Hanullify</h1>
 <div class="layout">
   <div class="inputs">
     <section class="slot" id="slotS" aria-labelledby="hS">
@@ -505,7 +505,7 @@ function save() {
   run({ type: 'gif', ...result }, r => {
     const a = document.createElement('a'), url = URL.createObjectURL(new Blob([r.bytes], { type: 'image/gif' }));
     const t = new Date(), two = n => String(n).padStart(2, '0');
-    a.href = url; a.download = `hanullify-${two(t.getMonth() + 1)}${two(t.getDate())}-${two(t.getHours())}${two(t.getMinutes())}${two(t.getSeconds())}.gif`;
+    a.href = url; a.download = `Hanullify-${two(t.getMonth() + 1)}${two(t.getDate())}-${two(t.getHours())}${two(t.getMinutes())}${two(t.getSeconds())}.gif`;
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     enter('done', `GIF를 저장했어요 (${(r.bytes.length / 1048576).toFixed(1)}MB).`);
   }, () => enter('done', 'GIF를 만들지 못했어요. 다시 눌러주세요.', true));
