@@ -10,21 +10,12 @@
 [hidden]{display:none!important}
 body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;accent-color:var(--ink)}
 ::selection{background:var(--ink);color:#fff}
-main{max-width:1080px;margin:0 auto;padding:28px 20px 48px}
-h1{font-size:28px;line-height:1.2;margin:0 0 20px;letter-spacing:-.02em}
+main{--s:max(240px,min(560px,100vw - 32px,100dvh - 170px));width:var(--s);margin:0 auto;padding:20px 0;display:grid;gap:12px}
 h2{font-size:17px;margin:0}
 p{margin:0}
-.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,512px);gap:24px;align-items:start}
-.inputs{display:grid;gap:16px}
-.slot,.result{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
-.slot{display:grid;grid-template-columns:180px minmax(0,1fr);gap:16px}
-.slot.over::after{content:"";position:absolute;inset:0;border:3px solid var(--focus);border-radius:12px;pointer-events:none}
 .pic{position:relative;aspect-ratio:1;align-self:start}
 .pic canvas{width:100%;height:100%;border-radius:8px;display:block}
 .move{cursor:grab}.move:active{cursor:grabbing}
-.empty{position:absolute;inset:0;border:2px dashed var(--line);border-radius:8px;background:var(--bg);color:var(--soft);font:inherit;font-size:15px;cursor:pointer;padding:12px}
-.empty:hover{border-color:var(--ink);color:var(--ink)}
-.ctl{display:flex;flex-direction:column;gap:8px;min-width:0}
 .hint{font-size:15px;color:var(--soft)}
 .err{font-size:15px;color:var(--err)}
 .zoom{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;font-size:15px}
@@ -40,55 +31,44 @@ input[type=range]{width:100%;height:44px;margin:0;cursor:pointer}
 .primary:hover:not(:disabled){background:var(--go-over);border-color:var(--go-over)}
 .big:disabled{background:#e6e6e6;border-color:#e6e6e6;color:#5c5c5c}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
-.stage{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--bg)}
+.stage{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--bg)}
 .stage canvas{width:100%;height:100%;display:block}
-.stage p{position:absolute;inset:0;display:grid;place-content:center;color:var(--soft)}
+.tap{position:absolute;inset:0;width:100%;border:0;border-radius:12px;background:none;color:var(--soft);font:inherit;font-size:17px;padding:16px;cursor:pointer}
+.tap:disabled{cursor:default}
+.tap:focus-visible{outline-offset:-3px}
+.stage.over{box-shadow:inset 0 0 0 4px var(--ink)}
 .old canvas{opacity:.3}
 .bar{position:absolute;left:0;right:0;bottom:0;height:8px;background:rgba(255,255,255,.75)}
 .bar i{display:block;height:100%;background:var(--go);transform-origin:left;transform:scaleX(0)}
-.under{display:grid;gap:12px;margin-top:12px}
-.under .btn{flex:1 1 0;white-space:nowrap}
-.swap{text-align:center}
-.quiet{font:inherit;font-size:15px;color:var(--soft);background:none;border:0;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
-.quiet:hover{color:var(--ink)}
+#msg{min-height:24px;text-align:center}
+.pair{display:flex;gap:8px}
+.pair .btn{flex:1 1 0;min-height:52px;font-size:16px;white-space:nowrap}
 dialog{width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:16px;padding:20px;color:inherit;background:var(--card);box-shadow:0 24px 60px rgba(0,0,0,.25)}
 dialog::backdrop{background:rgba(0,0,0,.55)}
 dialog[open]{display:grid;gap:10px}
 dialog .row .btn{flex:1 1 0;white-space:nowrap}
-@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr);gap:16px}}
-@media(max-width:520px){
-  main{padding:16px 16px 32px}h1{font-size:24px;margin-bottom:12px}
-  .inputs{gap:12px}.slot{grid-template-columns:120px minmax(0,1fr);padding:12px;gap:12px}
-  
-  .result{padding:12px}.empty{font-size:14px;padding:6px}
-}
+.sheet{position:fixed;width:min(560px,calc(100vw - 16px));margin:auto auto 8px;border:1px solid var(--line);padding:16px}
+.sheet::backdrop{background:transparent}
+.sheet p{text-align:center}
+.sheet .bar{position:static;border-radius:4px;overflow:hidden;background:var(--bg)}
 </style>
 </head>
 <body>
 <main>
-<h1>Hanullify</h1>
-<div class="layout">
-  <div class="inputs">
-    <section class="slot" id="slotS" aria-labelledby="hS">
-      <div class="pic"><canvas id="cS" width="400" height="400" role="img"></canvas>
-        <button class="empty" id="emptyS">사진을 끌어다 놓거나 눌러서 고르세요</button></div>
-      <div class="ctl"><h2 id="hS">바꿀 사진</h2><p class="hint" id="hintS">밝고 색이 다양한 사진이 잘 나와요.</p>
-        <label class="zoom" id="zoomS" hidden>확대<input type="range" id="zS" aria-label="바꿀 사진 확대" min="1" max="5" step="0.01" value="1"></label>
-        <div class="row"><button class="btn" id="pickS" aria-label="바꿀 사진 고르기">사진 고르기</button></div>
-        <p class="err" id="errS" role="alert" hidden></p></div>
-    </section>
-    <button class="btn big" id="go">변환하기</button>
-    <div class="swap"><button class="quiet" id="openT">목표 사진 바꾸기</button><p class="err" id="errOut" role="alert" hidden></p></div>
-    <input type="file" id="fS" accept="image/*" hidden><input type="file" id="fT" accept="image/*" hidden>
-  </div>
-  <section class="result" id="result" aria-label="결과">
-    <div class="stage" id="stage"><canvas id="out" width="512" height="512" role="img" aria-label="변환 결과"></canvas><p id="blank">결과가 여기에 나와요</p>
-      <div class="bar" id="bar" role="progressbar" aria-label="진행률" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div></div>
-    <div class="under"><p id="msg" role="status"></p>
-      <div class="row"><button class="btn" id="replay">다시 보기</button><button class="btn primary" id="save">GIF 저장</button></div></div>
-  </section>
-</div>
+<section class="stage" id="stage" aria-label="결과"><canvas id="out" width="512" height="512" role="img" aria-label="변환 결과"></canvas>
+  <button class="tap" id="tap"></button>
+  <div class="bar" id="bar" role="progressbar" aria-label="변환 진행률" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div></section>
+<p id="msg" role="status"></p>
+<div class="pair"><button class="btn primary" id="openS">바꿀 사진</button><button class="btn" id="openT">목표 사진</button></div>
+<input type="file" id="fS" accept="image/*" hidden><input type="file" id="fT" accept="image/*" hidden>
 </main>
+<dialog id="dlgS" aria-labelledby="hS">
+  <h2 id="hS">바꿀 사진</h2><p class="hint">확대하거나 끌어서 위치를 맞추세요.</p>
+  <div class="pic"><canvas id="cS" class="move" width="400" height="400" role="img" tabindex="0" aria-label="바꿀 사진. 방향키로 사진을 옮겨요."></canvas></div>
+  <label class="zoom">확대<input type="range" id="zS" aria-label="바꿀 사진 확대" min="1" max="5" step="0.01" value="1"></label>
+  <p class="err" id="errS" role="alert" hidden></p>
+  <div class="row"><button class="btn" id="pickS">다른 사진</button><button class="btn primary" id="goS">변환하기</button></div>
+</dialog>
 <dialog id="dlgT" aria-labelledby="hT">
   <h2 id="hT">목표 사진</h2><p class="hint" id="hintT"></p>
   <div class="pic"><canvas id="cT" class="move" width="400" height="400" role="img" tabindex="0"></canvas></div>
@@ -97,6 +77,11 @@ dialog .row .btn{flex:1 1 0;white-space:nowrap}
   <div class="row"><button class="btn" id="pickT">다른 사진</button><button class="btn" id="resetT">기본 사진으로</button></div>
   <p class="err" id="errT" role="alert" hidden></p>
   <button class="btn big primary" id="doneT">완료</button>
+</dialog>
+<dialog class="sheet" id="dlgR" aria-label="결과 저장">
+  <p id="msgR" role="status"></p>
+  <div class="bar" id="barR" role="progressbar" aria-label="GIF 진행률" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+  <div class="row"><button class="btn" id="closeR">닫기</button><button class="btn" id="replay">다시 보기</button><button class="btn primary" id="save" autofocus>GIF 저장</button></div>
 </dialog>
 <!-- Matching cost, swap search and cell physics are ported from obamify,
      MIT License, Copyright (c) 2025 Spu7Nix, https://github.com/Spu7Nix/obamify
@@ -308,33 +293,37 @@ const $ = id => document.getElementById(id);
 const FACE_CUSTOM = { x: .5, y: .5, rx: .36, ry: .45 }, FACE_DEFAULT = { x: .47, y: .44, rx: .5, ry: .54 };
 const BAD_FILE = '이 파일은 열 수 없어요. JPG나 PNG 사진으로 넣어주세요.';
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-if (matchMedia('(pointer: coarse)').matches) $('emptyS').textContent = '눌러서 사진을 고르세요';
-
 const photo = { S: null, T: null };   // { bmp, zoom, cx, cy } with cx/cy the crop centre in image pixels
 let customTarget = false, face = { ...FACE_DEFAULT }, mode = 'pan', result = null, state = 'empty', since = 0;
 let job = 0, worker = null;           // bumping job abandons whatever is running or playing
 
-// One table decides what the visitor sees and can do in each state.
+// One table decides what the visitor sees in each state, and what pressing the result window does.
 const VIEW = {
-  empty:    { msg: '바꿀 사진을 넣으면 시작할 수 있어요.' },
-  ready:    { msg: '준비됐어요. 변환하기를 누르세요.', go: true },
-  stale:    { msg: '사진이 바뀌었어요. 다시 변환해 주세요.', go: true },
-  matching: { msg: '픽셀이 갈 자리를 찾는 중이에요.', cancel: true, bar: true },
-  playing:  { msg: '변신하는 중이에요.', replay: '결과 바로 보기' },
-  done:     { msg: '변신 끝! GIF로 저장해서 보내보세요.', replay: '다시 보기', save: 'GIF 저장' },
-  saving:   { msg: 'GIF를 만드는 중이에요.', save: '취소', bar: true },
+  empty:    { msg: '밝고 색이 다양한 사진이 잘 나와요.', tap: '바꿀 사진을 넣어주세요', act: () => $('fS').click() },
+  ready:    { msg: '사진이 준비됐어요.', tap: '눌러서 변환하기', act: () => open('S') },
+  stale:    { msg: '사진이 바뀌었어요. 결과창을 눌러 다시 변환하세요.', name: '다시 변환하기', act: () => open('S') },
+  matching: { msg: '픽셀이 갈 자리를 찾는 중이에요.', bar: 'bar' },
+  playing:  { msg: '변신하는 중이에요. 누르면 결과를 바로 볼 수 있어요.', name: '결과 바로 보기', act: () => finish() },
+  done:     { msg: '변신 끝! 결과창을 누르면 저장할 수 있어요.', msgR: '변신 끝! GIF로 저장해서 보내보세요.', name: '결과 저장하기', act: () => open('R') },
+  saving:   { msg: 'GIF를 만드는 중이에요.', bar: 'barR' },
 };
 function enter(next, msg, isError) {
   const v = VIEW[state = next]; since = performance.now();
-  $('msg').textContent = msg ?? v.msg; $('msg').classList.toggle('err', !!isError);
-  $('go').textContent = v.cancel ? '취소' : '변환하기'; $('go').disabled = !v.go && !v.cancel && next !== 'done';
-  $('go').classList.toggle('primary', !!v.go);
-  $('replay').textContent = v.replay || '다시 보기'; $('replay').disabled = !v.replay;
-  $('save').textContent = v.save || 'GIF 저장'; $('save').disabled = !v.save; $('save').classList.toggle('primary', next !== 'saving');
+  say(msg ?? v.msg, isError, msg ?? v.msgR);
+  $('tap').textContent = v.tap || ''; $('tap').disabled = !v.act;
+  if (v.name) $('tap').setAttribute('aria-label', v.name); else $('tap').removeAttribute('aria-label');
+  $('save').textContent = next === 'saving' ? '취소' : 'GIF 저장'; $('save').classList.toggle('primary', next !== 'saving'); $('replay').disabled = next === 'saving';
   $('stage').classList.toggle('old', next === 'stale');
-  $('bar').hidden = !v.bar; if (v.bar) progress(0);
+  for (const b of ['bar', 'barR']) $(b).hidden = v.bar !== b;
+  if (v.bar) progress(0);
 }
-function progress(v) { $('bar').firstElementChild.style.transform = `scaleX(${v})`; $('bar').setAttribute('aria-valuenow', Math.round(v * 100)); }
+function say(text, isError, sheetText = text) {
+  $('msg').textContent = text; $('msgR').textContent = sheetText;
+  for (const m of ['msg', 'msgR']) $(m).classList.toggle('err', !!isError);
+}
+function progress(v) { const b = $(VIEW[state].bar); if (b) { b.firstElementChild.style.transform = `scaleX(${v})`; b.setAttribute('aria-valuenow', Math.round(v * 100)); } }
+function closeAll() { for (const d of ['S', 'T', 'R']) $('dlg' + d).close(); }
+function open(d) { if (!$('dlg' + d).open) { closeAll(); $('dlg' + d).showModal(); } }
 
 function crop(p) {
   const side = Math.min(p.bmp.width, p.bmp.height) / p.zoom, h = side / 2;
@@ -380,21 +369,19 @@ function setPhoto(k, bmp, isDefault) {
   if (k === 'T') {
     customTarget = !isDefault; face = { ...(isDefault ? FACE_DEFAULT : FACE_CUSTOM) };
     // The default target is a surprise: it is never drawn. Only a photo the visitor picked opens in the dialog.
-    $('errOut').hidden = true; $('openT').textContent = customTarget ? '고른 목표 사진 수정하기' : '목표 사진 바꾸기';
-    if (!customTarget) $('dlgT').close(); else if (!$('dlgT').open) $('dlgT').showModal();
+    if (customTarget) open('T'); else $('dlgT').close();
     setMode(customTarget ? 'face' : 'pan');
-  } else {
-    $('cS').tabIndex = 0; $('cS').classList.add('move'); $('emptyS').hidden = true; $('zoomS').hidden = false; $('hintS').textContent = '확대하거나 끌어서 위치를 맞추세요.';
-    $('cS').setAttribute('aria-label', '바꿀 사진. 방향키로 사진을 옮겨요.');
-  }
+  } else open('S');
+  if ($('msg').classList.contains('err')) enter(state);
+  $('doneT').textContent = photo.S ? '변환하기' : '완료';
   changed(k);
 }
 async function load(k, file) {
   if (!file) return;
   try { setPhoto(k, await createImageBitmap(file)); }
-  catch { const e = $(k === 'T' && !$('dlgT').open ? 'errOut' : 'err' + k); e.textContent = BAD_FILE; e.hidden = false; }
+  catch { if ($('dlg' + k).open) { $('err' + k).textContent = BAD_FILE; $('err' + k).hidden = false; } else say(BAD_FILE, true); }
 }
-function loadDefault() { const im = new Image(); im.onload = () => setPhoto('T', im, true); im.src = DEFAULT_TARGET; }
+function loadDefault(again) { const im = new Image(); im.onload = () => { setPhoto('T', im, true); if (again && photo.S) convert(); }; im.src = DEFAULT_TARGET; }
 
 for (const k of ['S', 'T']) {
   const c = $('c' + k), input = $('f' + k);
@@ -428,15 +415,16 @@ for (const k of ['S', 'T']) {
 }
 // A dropped or pasted photo is the one to change, unless the target dialog is open.
 const zone = () => $('dlgT').open ? 'T' : 'S';
-const mark = on => $('slotS').classList.toggle('over', !!on);
+const mark = on => $('stage').classList.toggle('over', !!on);
 addEventListener('dragover', e => { e.preventDefault(); mark(zone() === 'S'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) mark(); });
 addEventListener('drop', e => { e.preventDefault(); mark(); load(zone(), e.dataTransfer.files[0]); });
 addEventListener('paste', e => load(zone(), [...e.clipboardData.files][0]));
-$('emptyS').onclick = () => $('fS').click();
-$('resetT').onclick = loadDefault;
-$('openT').onclick = () => customTarget ? $('dlgT').showModal() : $('fT').click();
-$('doneT').onclick = () => $('dlgT').close();
+$('openS').onclick = () => photo.S ? open('S') : $('fS').click();
+$('openT').onclick = () => customTarget ? open('T') : $('fT').click();
+$('resetT').onclick = () => loadDefault(true);
+$('goS').onclick = () => convert();
+$('doneT').onclick = () => photo.S ? convert() : $('dlgT').close();
 $('mPan').onclick = () => setMode('pan');
 $('mFace').onclick = () => setMode('face');
 
@@ -471,12 +459,14 @@ const sctx = $('out').getContext('2d'), frame = sctx.createImageData(OUT, OUT), 
 function show(sim, rgb) {
   sim.render(ids); const d = new Uint32Array(frame.data.buffer);
   for (let i = 0; i < d.length; i++) { const c = ids[i] * 3; d[i] = 0xFF000000 | rgb[c+2] << 16 | rgb[c+1] << 8 | rgb[c]; }
-  sctx.putImageData(frame, 0, 0); $('blank').hidden = true;
+  sctx.putImageData(frame, 0, 0);
 }
 function finish() {
   stop(); const sim = new Sim(result.perm); sim.x.set(sim.dx); sim.y.set(sim.dy); sim.bucket();
-  show(sim, result.rgb); enter('done');
+  show(sim, result.rgb); reveal();
 }
+// Offer saving once the face is there, unless the visitor has already opened something else.
+function reveal() { enter('done'); if (!document.querySelector('dialog[open]')) open('R'); }
 function play() {
   stop(); const id = job, { rgb, perm } = result, sim = new Sim(perm);
   show(sim, rgb); enter('playing');
@@ -488,17 +478,18 @@ function play() {
       while (owed >= 1 && !sim.done) { sim.step(); owed--; }
       show(sim, rgb);
     }
-    if (sim.done) { result.steps = sim.age; enter('done'); } else requestAnimationFrame(tick);
+    if (sim.done) { result.steps = sim.age; reveal(); } else requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 }
 function convert() {
+  closeAll(); stop();
   const rgb = sample(photo.S);
   result = null; show(new Sim(Int32Array.from({ length: CELLS }, (_, i) => i)), rgb);
-  enter('matching'); $('result').scrollIntoView({ block: 'nearest' });
+  enter('matching');
   run({ type: 'match', src: rgb, tgt: sample(photo.T), weight: faceWeights() },
     r => { result = { rgb, perm: r.perm, steps: 860 }; calm.matches ? finish() : play(); },
-    () => enter('ready', '변환하다가 멈췄어요. 다시 눌러주세요.', true));
+    () => enter('ready', '변환하다가 멈췄어요. 결과창을 눌러 다시 해주세요.', true));
 }
 function save() {
   enter('saving');
@@ -511,9 +502,12 @@ function save() {
   }, () => enter('done', 'GIF를 만들지 못했어요. 다시 눌러주세요.', true));
 }
 const guard = f => () => { if (performance.now() - since > 400) f(); }; // a double click must not start and cancel
-$('go').onclick = guard(() => { if (state === 'matching') { stop(); enter('stale', '변환을 취소했어요.'); } else convert(); });
-$('replay').onclick = guard(() => state === 'playing' ? finish() : play());
+$('tap').onclick = guard(() => VIEW[state].act?.());
+$('replay').onclick = guard(() => { closeAll(); play(); });
 $('save').onclick = guard(() => { if (state === 'saving') { stop(); enter('done'); } else save(); });
+$('closeR').onclick = () => $('dlgR').close();
+$('dlgR').onclose = () => { if (state === 'saving') { stop(); enter('done'); } };
+$('dlgR').onclick = e => { const b = $('dlgR').getBoundingClientRect(); if (e.target === $('dlgR') && (e.clientY < b.top || e.clientY > b.bottom || e.clientX < b.left || e.clientX > b.right)) $('dlgR').close(); };
 enter('empty'); loadDefault();
 </script>
 </body>
