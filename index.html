@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>hanullify</title>
+<style>
+:root{--bg:#f4f4f4;--card:#fff;--ink:#111;--soft:#5c5c5c;--line:#d4d4d4;--go:#111;--go-over:#3a3a3a;--focus:#111;--err:#c0201a;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;accent-color:var(--ink)}
+::selection{background:var(--ink);color:#fff}
+main{max-width:1080px;margin:0 auto;padding:28px 20px 48px}
+h1{font-size:28px;line-height:1.2;margin:0 0 20px;letter-spacing:-.02em}
+h2{font-size:17px;margin:0}
+p{margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,512px);gap:24px;align-items:start}
+.inputs{display:grid;gap:16px}
+.slot,.result{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.slot{display:grid;grid-template-columns:180px minmax(0,1fr);gap:16px}
+.slot.over::after{content:"";position:absolute;inset:0;border:3px solid var(--focus);border-radius:12px;pointer-events:none}
+.pic{position:relative;aspect-ratio:1;align-self:start}
+.pic canvas{width:100%;height:100%;border-radius:8px;display:block}
+.move{cursor:grab}.move:active{cursor:grabbing}
+.empty{position:absolute;inset:0;border:2px dashed var(--line);border-radius:8px;background:var(--bg);color:var(--soft);font:inherit;font-size:15px;cursor:pointer;padding:12px}
+.empty:hover{border-color:var(--ink);color:var(--ink)}
+.ctl{display:flex;flex-direction:column;gap:8px;min-width:0}
+.hint{font-size:15px;color:var(--soft)}
+.err{font-size:15px;color:var(--err)}
+.zoom{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;font-size:15px}
+input[type=range]{width:100%;height:44px;margin:0;cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-size:15px;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--ink)}
+.btn:active:not(:disabled){background:var(--bg)}
+.btn[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{color:#707070;background:var(--bg);border-color:var(--bg);cursor:not-allowed}
+.big{width:100%;min-height:56px;border-radius:12px;font-size:19px;font-weight:700}
+.primary:not(:disabled){background:var(--go);border-color:var(--go);color:#fff;font-weight:700}
+.primary:hover:not(:disabled){background:var(--go-over);border-color:var(--go-over)}
+.big:disabled{background:#e6e6e6;border-color:#e6e6e6;color:#5c5c5c}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.stage{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--bg)}
+.stage canvas{width:100%;height:100%;display:block}
+.stage p{position:absolute;inset:0;display:grid;place-content:center;color:var(--soft)}
+.old canvas{opacity:.3}
+.bar{position:absolute;left:0;right:0;bottom:0;height:8px;background:rgba(255,255,255,.75)}
+.bar i{display:block;height:100%;background:var(--go);transform-origin:left;transform:scaleX(0)}
+.under{display:grid;gap:12px;margin-top:12px}
+.under .btn{flex:1 1 0;white-space:nowrap}
+.swap{text-align:center}
+.quiet{font:inherit;font-size:15px;color:var(--soft);background:none;border:0;border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.quiet:hover{color:var(--ink)}
+dialog{width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:16px;padding:20px;color:inherit;background:var(--card);box-shadow:0 24px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog[open]{display:grid;gap:10px}
+dialog .row .btn{flex:1 1 0;white-space:nowrap}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr);gap:16px}}
+@media(max-width:520px){
+  main{padding:16px 16px 32px}h1{font-size:24px;margin-bottom:12px}
+  .inputs{gap:12px}.slot{grid-template-columns:120px minmax(0,1fr);padding:12px;gap:12px}
+  
+  .result{padding:12px}.empty{font-size:14px;padding:6px}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>hanullify</h1>
+<div class="layout">
+  <div class="inputs">
+    <section class="slot" id="slotS" aria-labelledby="hS">
+      <div class="pic"><canvas id="cS" width="400" height="400" role="img"></canvas>
+        <button class="empty" id="emptyS">사진을 끌어다 놓거나 눌러서 고르세요</button></div>
+      <div class="ctl"><h2 id="hS">바꿀 사진</h2><p class="hint" id="hintS">밝고 색이 다양한 사진이 잘 나와요.</p>
+        <label class="zoom" id="zoomS" hidden>확대<input type="range" id="zS" aria-label="바꿀 사진 확대" min="1" max="5" step="0.01" value="1"></label>
+        <div class="row"><button class="btn" id="pickS" aria-label="바꿀 사진 고르기">사진 고르기</button></div>
+        <p class="err" id="errS" role="alert" hidden></p></div>
+    </section>
+    <button class="btn big" id="go">변환하기</button>
+    <div class="swap"><button class="quiet" id="openT">목표 사진 바꾸기</button><p class="err" id="errOut" role="alert" hidden></p></div>
+    <input type="file" id="fS" accept="image/*" hidden><input type="file" id="fT" accept="image/*" hidden>
+  </div>
+  <section class="result" id="result" aria-label="결과">
+    <div class="stage" id="stage"><canvas id="out" width="512" height="512" role="img" aria-label="변환 결과"></canvas><p id="blank">결과가 여기에 나와요</p>
+      <div class="bar" id="bar" role="progressbar" aria-label="진행률" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div></div>
+    <div class="under"><p id="msg" role="status"></p>
+      <div class="row"><button class="btn" id="replay">다시 보기</button><button class="btn primary" id="save">GIF 저장</button></div></div>
+  </section>
+</div>
+</main>
+<dialog id="dlgT" aria-labelledby="hT">
+  <h2 id="hT">목표 사진</h2><p class="hint" id="hintT"></p>
+  <div class="pic"><canvas id="cT" class="move" width="400" height="400" role="img" tabindex="0"></canvas></div>
+  <div class="row" role="group" aria-label="끌어서 조절할 것"><button class="btn" id="mFace">얼굴 영역 맞추기</button><button class="btn" id="mPan">사진 옮기기</button></div>
+  <label class="zoom">확대<input type="range" id="zT" aria-label="목표 사진 확대" min="1" max="5" step="0.01" value="1"></label>
+  <div class="row"><button class="btn" id="pickT">다른 사진</button><button class="btn" id="resetT">기본 사진으로</button></div>
+  <p class="err" id="errT" role="alert" hidden></p>
+  <button class="btn big primary" id="doneT">완료</button>
+</dialog>
+<!-- Matching cost, swap search and cell physics are ported from obamify,
+     MIT License, Copyright (c) 2025 Spu7Nix, https://github.com/Spu7Nix/obamify
+     (전체 라이선스 문구는 LICENSE-obamify.txt) -->
+<script id="core">
+const N = 128, CELLS = N * N, OUT = 512, WORLD = 1024, CELL = WORLD / N;
+const PROXIMITY = 0.5; // obamify uses 13; lower lets cells travel further for a closer likeness
+
+function makeRng(seed) { // mulberry32
+  let a = seed | 0;
+  return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+
+// Returns perm where perm[targetCell] = sourceCell. Swaps are kept only when total cost drops.
+function match(src, tgt, weight, onProgress) {
+  const rng = makeRng(12345), perm = new Int32Array(CELLS), cost = new Float64Array(CELLS);
+  const P2 = PROXIMITY * PROXIMITY;
+  const calc = (s, t) => {
+    const dx = (s & 127) - (t & 127), dy = (s >> 7) - (t >> 7), d = dx * dx + dy * dy;
+    const r = src[s*3] - tgt[t*3], g = src[s*3+1] - tgt[t*3+1], b = src[s*3+2] - tgt[t*3+2];
+    return (r*r + g*g + b*b) * weight[t] + d * d * P2;
+  };
+  for (let i = 0; i < CELLS; i++) { perm[i] = i; cost[i] = calc(i, i); }
+  let dist = N;
+  for (let gen = 0; gen < 400; gen++) {
+    let swaps = 0;
+    const span = 2 * dist + 1;
+    for (let k = 0; k < 64 * CELLS; k++) {
+      const a = rng() * CELLS | 0;
+      const bx = Math.min(N-1, Math.max(0, (a & 127) + (rng() * span | 0) - dist));
+      const by = Math.min(N-1, Math.max(0, (a >> 7) + (rng() * span | 0) - dist));
+      const b = by * N + bx, ab = calc(perm[a], b), ba = calc(perm[b], a);
+      if (ab + ba < cost[a] + cost[b]) {
+        const t = perm[a]; perm[a] = perm[b]; perm[b] = t; cost[a] = ba; cost[b] = ab; swaps++;
+      }
+    }
+    if (dist < 4 && swaps < 10) break;
+    onProgress(1 - dist / N);
+    dist = Math.max(2, Math.floor(dist * 0.95));
+  }
+  return perm;
+}
+
+// Cells drift to their destination while pushing and following their neighbours.
+class Sim {
+  constructor(perm) {
+    const f = () => new Float32Array(CELLS);
+    this.x = f(); this.y = f(); this.dx = f(); this.dy = f(); this.vx = f(); this.vy = f(); this.ax = f(); this.ay = f();
+    this.head = new Int32Array(CELLS); this.next = new Int32Array(CELLS); this.age = 0; this.done = false;
+    for (let t = 0; t < CELLS; t++) {
+      const s = perm[t];
+      this.x[s] = ((s & 127) + .5) * CELL; this.y[s] = ((s >> 7) + .5) * CELL;
+      this.dx[s] = ((t & 127) + .5) * CELL; this.dy[s] = ((t >> 7) + .5) * CELL;
+    }
+    this.bucket();
+  }
+  bucket() {
+    this.head.fill(-1);
+    for (let i = 0; i < CELLS; i++) {
+      const c = Math.min(N-1, Math.max(0, this.x[i] / CELL | 0)), r = Math.min(N-1, Math.max(0, this.y[i] / CELL | 0));
+      this.next[i] = this.head[r*N+c]; this.head[r*N+c] = i;
+    }
+  }
+  step() {
+    const { x, y, dx, dy, vx, vy, ax, ay, head, next } = this;
+    const space = CELL * .95, wall = space / 2, pull = Math.min(1000, (this.age / 60 * .13) ** 3) / WORLD;
+    for (let i = 0; i < CELLS; i++) {
+      const px = x[i], py = y[i];
+      let fx = 0, fy = 0;
+      if (px < wall) fx += (wall - px) / wall; else if (px > WORLD - wall) fx -= (px - WORLD + wall) / wall;
+      if (py < wall) fy += (wall - py) / wall; else if (py > WORLD - wall) fy -= (py - WORLD + wall) / wall;
+      const tx = dx[i] - px, ty = dy[i] - py, far = Math.sqrt(tx*tx + ty*ty);
+      fx += tx * far * pull; fy += ty * far * pull;
+      const c = Math.min(N-1, Math.max(0, px / CELL | 0)), r = Math.min(N-1, Math.max(0, py / CELL | 0));
+      let sx = 0, sy = 0, n = 0;
+      for (let rr = Math.max(0, r-1); rr <= Math.min(N-1, r+1); rr++)
+        for (let cc = Math.max(0, c-1); cc <= Math.min(N-1, c+1); cc++)
+          for (let j = head[rr*N+cc]; j >= 0; j = next[j]) {
+            if (j === i) continue;
+            const ox = x[j] - px, oy = y[j] - py, d = Math.sqrt(ox*ox + oy*oy);
+            if (d >= space) continue;
+            if (d < 1e-4) { fx += (i > j ? .05 : -.05); continue; }
+            const w = (space - d) / (space * d);
+            fx -= ox * w * .2; fy -= oy * w * .2; // repulsion minus same-stroke attraction
+            sx += vx[j] * w; sy += vy[j] * w; n += w;
+          }
+      if (n > 0) { fx += (sx / n - vx[i]) * .8; fy += (sy / n - vy[i]) * .8; }
+      ax[i] = fx; ay[i] = fy;
+    }
+    let worst = 0;
+    for (let i = 0; i < CELLS; i++) {
+      vx[i] = (vx[i] + ax[i]) * .97; vy[i] = (vy[i] + ay[i]) * .97;
+      x[i] += Math.max(-6, Math.min(6, vx[i])); y[i] += Math.max(-6, Math.min(6, vy[i]));
+      worst = Math.max(worst, Math.abs(dx[i] - x[i]), Math.abs(dy[i] - y[i]));
+    }
+    this.worst = worst;
+    if (++this.age >= 1200 || worst < CELL * .6) { x.set(dx); y.set(dy); this.done = true; }
+    this.bucket();
+  }
+  // Nearest cell for every output pixel. Cells are laid out bucket by bucket so a row of buckets is one run.
+  render(ids) {
+    const { x, y, head, next } = this, S = WORLD / OUT;
+    const start = new Int32Array(CELLS + 1), order = new Int32Array(CELLS), qx = new Float32Array(CELLS), qy = new Float32Array(CELLS);
+    for (let b = 0, n = 0; b < CELLS; b++) {
+      for (let j = head[b]; j >= 0; j = next[j]) { order[n] = j; qx[n] = x[j]; qy[n++] = y[j]; }
+      start[b+1] = n;
+    }
+    let last = 0, rowStart = 0;
+    for (let py = 0, o = 0; py < OUT; py++) {
+      const wy = (py + .5) * S;
+      for (let px = 0; px < OUT; px++, o++) {
+        const wx = (px + .5) * S;
+        // The left (or upper) neighbour's answer bounds the search, so one tight window is enough.
+        let id = px ? last : rowStart, ex = qx[id] - wx, ey = qy[id] - wy, best = ex*ex + ey*ey;
+        const reach = Math.sqrt(best);
+        const c0 = Math.max(0, Math.floor((wx - reach) / CELL)), c1 = Math.min(N-1, Math.floor((wx + reach) / CELL)) + 1;
+        const r0 = Math.max(0, Math.floor((wy - reach) / CELL)), r1 = Math.min(N-1, Math.floor((wy + reach) / CELL));
+        for (let rr = r0; rr <= r1; rr++)
+          for (let q = start[rr*N+c0], end = start[rr*N+c1]; q < end; q++) {
+            ex = qx[q] - wx; ey = qy[q] - wy; const d = ex*ex + ey*ey;
+            if (d < best) { best = d; id = q; }
+          }
+        last = id; if (!px) rowStart = id;
+        ids[o] = order[id];
+      }
+    }
+  }
+}
+
+// The cells never change colour, so one shared palette covers every frame.
+function makePalette(rgb, max) {
+  let boxes = [Array.from({ length: CELLS }, (_, i) => i)];
+  const info = b => { let best = 0, ch = 0;
+    for (let c = 0; c < 3; c++) { let lo = 255, hi = 0; for (const i of b) { const v = rgb[i*3+c]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      if (hi - lo > best) { best = hi - lo; ch = c; } }
+    return { b, ch, score: best * Math.sqrt(b.length), range: best }; };
+  boxes = boxes.map(info);
+  while (boxes.length < max) {
+    let k = 0; for (let i = 1; i < boxes.length; i++) if (boxes[i].score > boxes[k].score) k = i;
+    const { b, ch, range } = boxes[k]; if (!range) break;
+    b.sort((p, q) => rgb[p*3+ch] - rgb[q*3+ch]);
+    const m = b.length >> 1; boxes.splice(k, 1, info(b.slice(0, m)), info(b.slice(m)));
+  }
+  const palette = new Uint8Array(768), index = new Uint8Array(CELLS);
+  boxes.forEach(({ b }, k) => { for (let c = 0; c < 3; c++) { let s = 0; for (const i of b) s += rgb[i*3+c]; palette[k*3+c] = Math.round(s / b.length); }
+    for (const i of b) index[i] = k; });
+  return { palette, index };
+}
+
+class Gif {
+  constructor(palette) {
+    this.buf = new Uint8Array(1 << 20); this.n = 0; this.table = new Int16Array(4096 * 256);
+    this.str('GIF89a'); this.u16(OUT); this.u16(OUT); this.put(0xF7, 0, 0); this.put(...palette);
+    this.put(0x21, 0xFF, 11); this.str('NETSCAPE2.0'); this.put(3, 1, 0, 0, 0);
+  }
+  put(...v) { for (const b of v) { if (this.n === this.buf.length) { const g = new Uint8Array(this.n * 2); g.set(this.buf); this.buf = g; } this.buf[this.n++] = b; } }
+  str(s) { for (const c of s) this.put(c.charCodeAt(0)); }
+  u16(v) { this.put(v & 255, v >> 8); }
+  frame(px, delay) { // index 255 is transparent: "same as the previous frame"
+    this.put(0x21, 0xF9, 4, 0x05); this.u16(delay); this.put(255, 0);
+    this.put(0x2C); this.u16(0); this.u16(0); this.u16(OUT); this.u16(OUT); this.put(0, 8);
+    const block = new Uint8Array(255), T = this.table; let bn = 0, acc = 0, bits = 0, size = 9, next = 258;
+    const flush = () => { this.put(bn); for (let i = 0; i < bn; i++) this.put(block[i]); bn = 0; };
+    const emit = c => { acc |= c << bits; bits += size; while (bits >= 8) { block[bn++] = acc & 255; acc >>>= 8; bits -= 8; if (bn === 255) flush(); } };
+    T.fill(0); emit(256);
+    let pre = px[0];
+    for (let i = 1; i < px.length; i++) {
+      const key = pre << 8 | px[i], hit = T[key];
+      if (hit) { pre = hit; continue; }
+      emit(pre);
+      if (next === 4096) { emit(256); T.fill(0); size = 9; next = 258; }
+      else { if (next >= 1 << size) size++; T[key] = next++; }
+      pre = px[i];
+    }
+    emit(pre); emit(257);
+    if (bits) { block[bn++] = acc & 255; if (bn === 255) flush(); }
+    if (bn) flush();
+    this.put(0);
+  }
+  end() { this.put(0x3B); return this.buf.slice(0, this.n); }
+}
+
+const STEPS_PER_FRAME = 6; // GIF plays 20 frames a second
+function encodeGif(rgb, perm, steps, onProgress) {
+  const { palette, index } = makePalette(rgb, 255), gif = new Gif(palette), sim = new Sim(perm);
+  const ids = new Int32Array(OUT * OUT), prev = new Uint8Array(OUT * OUT).fill(255), px = new Uint8Array(OUT * OUT);
+  const add = delay => { sim.render(ids);
+    for (let i = 0; i < px.length; i++) { const v = index[ids[i]]; px[i] = v === prev[i] ? 255 : v; prev[i] = v; }
+    gif.frame(px, delay); };
+  add(80);
+  while (!sim.done) {
+    for (let k = 0; k < STEPS_PER_FRAME && !sim.done; k++) sim.step();
+    add(sim.done ? 200 : 5);
+    onProgress(Math.min(.98, sim.age / steps));
+  }
+  return gif.end();
+}
+
+if (typeof document === 'undefined' && typeof self !== 'undefined') self.onmessage = ({ data: d }) => {
+  const progress = value => postMessage({ type: 'progress', value });
+  if (d.type === 'match') postMessage({ type: 'match', perm: match(d.src, d.tgt, d.weight, progress) });
+  else postMessage({ type: 'gif', bytes: encodeGif(d.rgb, d.perm, d.steps, progress) });
+};
+</script>
+<script>
+const DEFAULT_TARGET = 'data:image/webp;base64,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';
+const $ = id => document.getElementById(id);
+const FACE_CUSTOM = { x: .5, y: .5, rx: .36, ry: .45 }, FACE_DEFAULT = { x: .47, y: .44, rx: .5, ry: .54 };
+const BAD_FILE = '이 파일은 열 수 없어요. JPG나 PNG 사진으로 넣어주세요.';
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+if (matchMedia('(pointer: coarse)').matches) $('emptyS').textContent = '눌러서 사진을 고르세요';
+
+const photo = { S: null, T: null };   // { bmp, zoom, cx, cy } with cx/cy the crop centre in image pixels
+let customTarget = false, face = { ...FACE_DEFAULT }, mode = 'pan', result = null, state = 'empty', since = 0;
+let job = 0, worker = null;           // bumping job abandons whatever is running or playing
+
+// One table decides what the visitor sees and can do in each state.
+const VIEW = {
+  empty:    { msg: '바꿀 사진을 넣으면 시작할 수 있어요.' },
+  ready:    { msg: '준비됐어요. 변환하기를 누르세요.', go: true },
+  stale:    { msg: '사진이 바뀌었어요. 다시 변환해 주세요.', go: true },
+  matching: { msg: '픽셀이 갈 자리를 찾는 중이에요.', cancel: true, bar: true },
+  playing:  { msg: '변신하는 중이에요.', replay: '결과 바로 보기' },
+  done:     { msg: '변신 끝! GIF로 저장해서 보내보세요.', replay: '다시 보기', save: 'GIF 저장' },
+  saving:   { msg: 'GIF를 만드는 중이에요.', save: '취소', bar: true },
+};
+function enter(next, msg, isError) {
+  const v = VIEW[state = next]; since = performance.now();
+  $('msg').textContent = msg ?? v.msg; $('msg').classList.toggle('err', !!isError);
+  $('go').textContent = v.cancel ? '취소' : '변환하기'; $('go').disabled = !v.go && !v.cancel && next !== 'done';
+  $('go').classList.toggle('primary', !!v.go);
+  $('replay').textContent = v.replay || '다시 보기'; $('replay').disabled = !v.replay;
+  $('save').textContent = v.save || 'GIF 저장'; $('save').disabled = !v.save; $('save').classList.toggle('primary', next !== 'saving');
+  $('stage').classList.toggle('old', next === 'stale');
+  $('bar').hidden = !v.bar; if (v.bar) progress(0);
+}
+function progress(v) { $('bar').firstElementChild.style.transform = `scaleX(${v})`; $('bar').setAttribute('aria-valuenow', Math.round(v * 100)); }
+
+function crop(p) {
+  const side = Math.min(p.bmp.width, p.bmp.height) / p.zoom, h = side / 2;
+  p.cx = Math.min(p.bmp.width - h, Math.max(h, p.cx)); p.cy = Math.min(p.bmp.height - h, Math.max(h, p.cy));
+  return [p.cx - h, p.cy - h, side, side];
+}
+function drawPhoto(ctx, p, size) {
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(p.bmp, ...crop(p), 0, 0, size, size);
+}
+function redraw(k) {
+  const c = $('c' + k), ctx = c.getContext('2d'), n = c.width;
+  if (k === 'T' && !customTarget) return;
+  drawPhoto(ctx, photo[k], n);
+  if (k === 'T' && customTarget) {
+    const e = [face.x*n, face.y*n, face.rx*n, face.ry*n, 0, 0, Math.PI*2];
+    ctx.fillStyle = `rgba(0,0,0,${mode === 'face' ? .5 : .2})`; ctx.beginPath(); ctx.rect(0, 0, n, n); ctx.ellipse(...e); ctx.fill('evenodd');
+    ctx.beginPath(); ctx.ellipse(...e); ctx.strokeStyle = '#000'; ctx.lineWidth = 9; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 5; ctx.stroke();
+    if (mode === 'face') { const [hx, hy] = handle(n); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx, hy, 15, 0, 7); ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.stroke(); }
+  }
+  touchMode(k);
+}
+const handle = n => [Math.min(n - 16, (face.x + face.rx * .707) * n), Math.min(n - 16, (face.y + face.ry * .707) * n)];
+const editable = k => k === 'S' ? !!photo.S : customTarget;
+// Keep page scrolling alive when a swipe on the photo has nothing to move.
+function touchMode(k) {
+  const p = photo[k], side = p && Math.min(p.bmp.width, p.bmp.height) / p.zoom;
+  $('c' + k).style.touchAction = !p || !editable(k) ? 'auto' : k === 'T' && mode === 'face' ? 'none' : p.bmp.height > side + 1 ? 'none' : p.bmp.width > side + 1 ? 'pan-y' : 'auto';
+}
+// Any change to either photo drops the old result, so a stale GIF can never be saved.
+function changed(k) {
+  redraw(k);
+  if (!photo.S || state === 'ready' || state === 'stale') return;
+  const had = !!result || state === 'matching'; stop(); result = null; enter(had ? 'stale' : 'ready');
+}
+function setMode(m) { mode = m; $('mPan').setAttribute('aria-pressed', m === 'pan'); $('mFace').setAttribute('aria-pressed', m === 'face'); label(); redraw('T'); }
+function label() {
+  $('hintT').textContent = mode === 'face' ? '원을 얼굴에 맞추면 더 닮아요.' : '확대하거나 끌어서 위치를 맞추세요.';
+  $('cT').setAttribute('aria-label', mode === 'face' ? '목표 사진. 방향키로 얼굴 영역을 옮기고, Shift와 방향키로 크기를 바꿔요.' : '목표 사진. 방향키로 사진을 옮겨요.');
+}
+function setPhoto(k, bmp, isDefault) {
+  photo[k] = { bmp, zoom: 1, cx: bmp.width / 2, cy: bmp.height / 2 }; $('z' + k).value = 1; $('err' + k).hidden = true;
+  if (k === 'T') {
+    customTarget = !isDefault; face = { ...(isDefault ? FACE_DEFAULT : FACE_CUSTOM) };
+    // The default target is a surprise: it is never drawn. Only a photo the visitor picked opens in the dialog.
+    $('errOut').hidden = true; $('openT').textContent = customTarget ? '고른 목표 사진 수정하기' : '목표 사진 바꾸기';
+    if (!customTarget) $('dlgT').close(); else if (!$('dlgT').open) $('dlgT').showModal();
+    setMode(customTarget ? 'face' : 'pan');
+  } else {
+    $('cS').tabIndex = 0; $('cS').classList.add('move'); $('emptyS').hidden = true; $('zoomS').hidden = false; $('hintS').textContent = '확대하거나 끌어서 위치를 맞추세요.';
+    $('cS').setAttribute('aria-label', '바꿀 사진. 방향키로 사진을 옮겨요.');
+  }
+  changed(k);
+}
+async function load(k, file) {
+  if (!file) return;
+  try { setPhoto(k, await createImageBitmap(file)); }
+  catch { const e = $(k === 'T' && !$('dlgT').open ? 'errOut' : 'err' + k); e.textContent = BAD_FILE; e.hidden = false; }
+}
+function loadDefault() { const im = new Image(); im.onload = () => setPhoto('T', im, true); im.src = DEFAULT_TARGET; }
+
+for (const k of ['S', 'T']) {
+  const c = $('c' + k), input = $('f' + k);
+  $('pick' + k).onclick = () => input.click();
+  input.onchange = () => { load(k, input.files[0]); input.value = ''; };
+  $('z' + k).oninput = e => { photo[k].zoom = +e.target.value; changed(k); };
+  const lim = (v, a, b) => Math.min(b, Math.max(a, v));
+  const move = (dx, dy, what) => {
+    if (what === 'pan') { const p = photo[k], s = crop(p)[2]; p.cx -= dx * s; p.cy -= dy * s; }
+    else if (what === 'face') { face.x = lim(face.x + dx, 0, 1); face.y = lim(face.y + dy, 0, 1); }
+    else { face.rx = lim(face.rx + dx / .707, .1, .7); face.ry = lim(face.ry + dy / .707, .1, .7); }
+    changed(k);
+  };
+  let drag = null;
+  c.onpointerdown = e => {
+    if (!editable(k)) return;
+    const b = c.getBoundingClientRect(), n = b.width, [hx, hy] = handle(n);
+    c.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, what: 'pan' };
+    if (k === 'T' && mode === 'face') drag.what = Math.hypot(e.clientX - b.left - hx, e.clientY - b.top - hy) < 24 ? 'size' : 'face';
+  };
+  c.onpointermove = e => {
+    if (!drag) return;
+    const w = c.getBoundingClientRect().width, dx = (e.clientX - drag.x) / w, dy = (e.clientY - drag.y) / w;
+    drag.x = e.clientX; drag.y = e.clientY; if (dx || dy) move(dx, dy, drag.what);
+  };
+  c.onpointerup = c.onpointercancel = () => { drag = null; };
+  c.onkeydown = e => {
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (d && editable(k)) { e.preventDefault(); move(d[0] * .03, d[1] * .03, k === 'T' && mode === 'face' ? (e.shiftKey ? 'size' : 'face') : 'pan'); }
+  };
+}
+// A dropped or pasted photo is the one to change, unless the target dialog is open.
+const zone = () => $('dlgT').open ? 'T' : 'S';
+const mark = on => $('slotS').classList.toggle('over', !!on);
+addEventListener('dragover', e => { e.preventDefault(); mark(zone() === 'S'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) mark(); });
+addEventListener('drop', e => { e.preventDefault(); mark(); load(zone(), e.dataTransfer.files[0]); });
+addEventListener('paste', e => load(zone(), [...e.clipboardData.files][0]));
+$('emptyS').onclick = () => $('fS').click();
+$('resetT').onclick = loadDefault;
+$('openT').onclick = () => customTarget ? $('dlgT').showModal() : $('fT').click();
+$('doneT').onclick = () => $('dlgT').close();
+$('mPan').onclick = () => setMode('pan');
+$('mFace').onclick = () => setMode('face');
+
+function sample(p) {
+  const big = new OffscreenCanvas(512, 512), small = new OffscreenCanvas(N, N);
+  drawPhoto(big.getContext('2d'), p, 512);
+  const ctx = small.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(big, 0, 0, N, N);
+  const d = ctx.getImageData(0, 0, N, N).data, rgb = new Uint8Array(CELLS * 3);
+  for (let i = 0; i < CELLS; i++) { rgb[i*3] = d[i*4]; rgb[i*3+1] = d[i*4+1]; rgb[i*3+2] = d[i*4+2]; }
+  return rgb;
+}
+function faceWeights() {
+  const f = face, w = new Float64Array(CELLS);
+  for (let i = 0; i < CELLS; i++) {
+    const r = Math.hypot((((i & 127) + .5) / N - f.x) / f.rx, (((i >> 7) + .5) / N - f.y) / f.ry);
+    const t = Math.min(1, Math.max(0, (1.2 - r) / .35));
+    w[i] = 40 + 215 * t * t * (3 - 2 * t);
+  }
+  return w;
+}
+
+const workerUrl = URL.createObjectURL(new Blob([$('core').textContent], { type: 'text/javascript' }));
+function stop() { job++; worker?.terminate(); worker = null; }
+function run(task, then, failed) {
+  stop(); const id = job, w = worker = new Worker(workerUrl);
+  w.onmessage = ({ data }) => { if (id !== job) return; if (data.type === 'progress') progress(data.value); else { stop(); then(data); } };
+  w.onerror = e => { console.error(e.message); if (id === job) { stop(); failed(); } };
+  w.postMessage(task);
+}
+
+const sctx = $('out').getContext('2d'), frame = sctx.createImageData(OUT, OUT), ids = new Int32Array(OUT * OUT);
+function show(sim, rgb) {
+  sim.render(ids); const d = new Uint32Array(frame.data.buffer);
+  for (let i = 0; i < d.length; i++) { const c = ids[i] * 3; d[i] = 0xFF000000 | rgb[c+2] << 16 | rgb[c+1] << 8 | rgb[c]; }
+  sctx.putImageData(frame, 0, 0); $('blank').hidden = true;
+}
+function finish() {
+  stop(); const sim = new Sim(result.perm); sim.x.set(sim.dx); sim.y.set(sim.dy); sim.bucket();
+  show(sim, result.rgb); enter('done');
+}
+function play() {
+  stop(); const id = job, { rgb, perm } = result, sim = new Sim(perm);
+  show(sim, rgb); enter('playing');
+  let last = performance.now() + 800, owed = 0;
+  const tick = now => {
+    if (id !== job) return;
+    if (now > last) {
+      owed = Math.min(8, owed + (now - last) * .12); last = now; // 120 steps a second, same pace as the GIF
+      while (owed >= 1 && !sim.done) { sim.step(); owed--; }
+      show(sim, rgb);
+    }
+    if (sim.done) { result.steps = sim.age; enter('done'); } else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+function convert() {
+  const rgb = sample(photo.S);
+  result = null; show(new Sim(Int32Array.from({ length: CELLS }, (_, i) => i)), rgb);
+  enter('matching'); $('result').scrollIntoView({ block: 'nearest' });
+  run({ type: 'match', src: rgb, tgt: sample(photo.T), weight: faceWeights() },
+    r => { result = { rgb, perm: r.perm, steps: 860 }; calm.matches ? finish() : play(); },
+    () => enter('ready', '변환하다가 멈췄어요. 다시 눌러주세요.', true));
+}
+function save() {
+  enter('saving');
+  run({ type: 'gif', ...result }, r => {
+    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([r.bytes], { type: 'image/gif' }));
+    const t = new Date(), two = n => String(n).padStart(2, '0');
+    a.href = url; a.download = `hanullify-${two(t.getMonth() + 1)}${two(t.getDate())}-${two(t.getHours())}${two(t.getMinutes())}${two(t.getSeconds())}.gif`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    enter('done', `GIF를 저장했어요 (${(r.bytes.length / 1048576).toFixed(1)}MB).`);
+  }, () => enter('done', 'GIF를 만들지 못했어요. 다시 눌러주세요.', true));
+}
+const guard = f => () => { if (performance.now() - since > 400) f(); }; // a double click must not start and cancel
+$('go').onclick = guard(() => { if (state === 'matching') { stop(); enter('stale', '변환을 취소했어요.'); } else convert(); });
+$('replay').onclick = guard(() => state === 'playing' ? finish() : play());
+$('save').onclick = guard(() => { if (state === 'saving') { stop(); enter('done'); } else save(); });
+enter('empty'); loadDefault();
+</script>
+</body>
+</html>
